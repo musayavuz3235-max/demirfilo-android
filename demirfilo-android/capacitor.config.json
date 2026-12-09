@@ -1,0 +1,10 @@
+{
+  "appId": "com.demirfilo.game",
+  "appName": "DEMİR FİLO",
+  "webDir": "www",
+  "backgroundColor": "#050d18",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">DEMİR FİLO</string>
+    <string name="title_activity_main">DEMİR FİLO</string>
+    <string name="package_name">com.demirfilo.game</string>
+    <string name="custom_url_scheme">com.demirfilo.game</string>
+</resources>

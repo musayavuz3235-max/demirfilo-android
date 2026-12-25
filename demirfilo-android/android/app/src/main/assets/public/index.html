@@ -160,7 +160,8 @@ canvas{display:block}
 .wb.big{width:7.4rem;height:7.4rem;right:0;bottom:0;border-color:#ffd27a;background:radial-gradient(circle at 35% 30%,rgba(150,70,20,.95),rgba(60,20,8,.95))}
 .wb.sm{width:4.4rem;height:4.4rem}
 .wb:active,.wb.hold{transform:scale(.93);border-color:#fff}
-.wb .cnt{position:absolute;right:.35rem;top:.2rem;font-size:.75rem;color:#ffe08a;z-index:2}
+.wb span.long{font-size:.5rem;letter-spacing:0}
+.wb .cnt{position:absolute;right:1rem;top:.3rem;line-height:1;font-size:.75rem;color:#ffe08a;z-index:2}
 .wb.off{display:none}
 #bauto{position:absolute;right:calc(var(--sr) + .6rem);top:calc(var(--st) + 14.2rem);pointer-events:auto;font-size:.85rem;padding:.35rem .6rem}
 #btgt{position:absolute;right:calc(var(--sr) + .6rem);top:calc(var(--st) + 17.2rem);pointer-events:auto;font-size:.85rem;padding:.35rem .6rem}
@@ -173,6 +174,7 @@ canvas{display:block}
 .stars{display:flex;justify-content:center;gap:.5rem;font-size:3.2rem;color:#455}
 .stars i{font-style:normal;transition:.4s}.stars i.on{color:var(--am);text-shadow:0 0 18px rgba(245,185,66,.8)}
 .rbtns{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center}
+.rbtns .btn{padding:.7rem .7rem;font-size:1rem;letter-spacing:.04em}
 .unl{padding:.5rem .8rem;border:1px solid var(--am);border-radius:.5rem;background:rgba(245,185,66,.12);color:#ffe2a6;text-align:center;font-size:1.1rem}
 </style>
 </head>
@@ -556,6 +558,14 @@ const BOSS_NAMES = ['KARA KOMUTAN', 'DEMİR AMİRAL', 'ÇELİK FIRTINA', 'KARA F
 
 function recTier(m) { return Math.floor((m + 1) / 2); }     // bölümde sahip olunması beklenen gemi seviyesi
 function missionFactor(m) { return 0.5 + 0.5 * (m - 1) / 39; } // düşman zayıflatma / güçlendirme çarpanı
+
+/* Bölüme özel denge: hp = düşman dayanıklılığı, dmg = düşman hasarı, base = platform dayanıklılığı çarpanı */
+const EASE = {
+  22: { hp: 0.8, dmg: 0.65, base: 1.3 },
+  23: { hp: 0.5, dmg: 0.45, base: 1 },
+  36: { hp: 0.55, dmg: 0.38, base: 1.4 }
+};
+const EASE0 = { hp: 1, dmg: 1, base: 1 };
 
 /* Bölüm dalgası üretici */
 function genWaves(m) {
@@ -1898,7 +1908,8 @@ class Ship {
 
 function spawnShip(def, team, o) { return new Ship(def, team, o); }
 function removeShip(s) {
-  scene.remove(s.model); const i = S.ships.indexOf(s); if (i >= 0) S.ships.splice(i, 1);
+  scene.remove(s.model); if (s.laserBeam) { scene.remove(s.laserBeam); s.laserBeam.material.dispose(); s.laserBeam = null; }
+  const i = S.ships.indexOf(s); if (i >= 0) S.ships.splice(i, 1);
   if (S.target === s) S.target = null;
 }
 
@@ -1907,6 +1918,7 @@ function removeShip(s) {
    ========================================================================== */
 function damageShip(s, dmg, srcTeam, x, y, z, srcShip) {
   if (!s.alive || dmg <= 0) return;
+  if (S.over && S.mission && S.mission.win && s.team !== 'enemy') return;   // zaferden sonra sonuç bozulmasın
   if (s.dr && hostile(srcTeam, s.team)) dmg *= (1 - s.dr);
   s.hp -= dmg; s.hitFlash = 0.15;
   if (hostile(srcTeam, s.team)) {
@@ -1918,7 +1930,7 @@ function damageShip(s, dmg, srcTeam, x, y, z, srcShip) {
   if (s.hp <= 0) { s.hp = 0; killShip(s, srcTeam); }
 }
 function killShip(s, srcTeam) {
-  s.alive = false; s.thr = 0; s.rud = 0; s.sink = 0.001;
+  s.alive = false; s.thr = 0; s.rud = 0; s.sink = 0.001; s.laserT = 0; if (s.laserBeam) s.laserBeam.visible = false;
   const size = Math.max(1.2, s.def.L / 28);
   explode(s.x, s.baseY + 3, s.z, size * 1.4, false);
   for (let i = 0; i < 3; i++) delay(i * 0.25, () => { const p = s.localToWorld(rand(-0.3, 0.3) * s.def.B, s.def.fb + s.def.H * 0.4, rand(-0.4, 0.4) * s.def.L); explode(p.x, p.y, p.z, size, true); });
@@ -2021,7 +2033,7 @@ function launchMissile(s, tgt, kind, dmg, maxSpd, from, dir) {
   if (sp.small) mesh.scale.setScalar(kind === 'bomb' ? 0.9 : (kind === 'mirvw' ? 0.7 : 0.55));
   if (kind === 'hyper') mesh.scale.setScalar(1.3);
   scene.add(mesh);
-  const m = { mesh, x: from.x, y: from.y, z: from.z, dx: dir.x, dy: dir.y, dz: dir.z, spd: (kind === 'ssm' || kind === 'cruise' || kind === 'mirv') ? 30 : (kind === 'hyper' ? 80 : maxSpd * 0.7), maxSpd, target: tgt, team: s.team, dmg, owner: s, t: 0, life: 18, kind, boost: sp.boost, turn: sp.turn, trail: sp.trail, trT: 0, hp: 1, evade: sp.evade === undefined ? 1 : sp.evade, split: false };
+  const m = { mesh, x: from.x, y: from.y, z: from.z, dx: dir.x, dy: dir.y, dz: dir.z, spd: (kind === 'ssm' || kind === 'cruise' || kind === 'mirv') ? 30 : (kind === 'hyper' ? 80 : maxSpd * 0.7), maxSpd, target: tgt, team: s.team, dmg, owner: s, t: 0, life: 18, kind, boost: sp.boost, turn: sp.turn, trail: sp.trail, trT: 0, hp: 1, asw: false, evade: sp.evade === undefined ? 1 : sp.evade, split: false };
   S.missiles.push(m); return m;
 }
 function shipLaunchSSM(s, tgt) {
@@ -2082,9 +2094,9 @@ function updateMissiles(dt) {
   for (let i = S.missiles.length - 1; i >= 0; i--) {
     const m = S.missiles[i]; m.t += dt; m.life -= dt;
     let tgt = m.target;
-    if (tgt && (!tgt.alive || (tgt.isSub && tgt.depthT > 0.4))) { tgt = m.target = nearestHostile(m.x, m.z, m.team, 600, s => !s.isSub || s.depthT < 0.4); }
+    if (tgt && (!tgt.alive || (tgt.isSub && tgt.depthT > 0.4 && !m.asw))) { tgt = m.target = nearestHostile(m.x, m.z, m.team, 600, s => !s.isSub || s.depthT < 0.4); }
     if (m.t >= m.boost && tgt) {
-      const ty = tgt.baseY + tgt.hbH * 0.35, dist = Math.hypot(tgt.x - m.x, tgt.z - m.z, ty - m.y);
+      const deep = tgt.isSub && tgt.depthT > 0.4, ty = deep ? 0 : tgt.baseY + tgt.hbH * 0.35, dist = Math.hypot(tgt.x - m.x, tgt.z - m.z, ty - m.y);
       const ld = Math.min(0.8, dist / m.maxSpd) * 0.5;
       if (m.kind === 'mirv' && !m.split && m.t > 1.0 && dist < 330) { splitMirv(m, tgt); continue; }
       const ax = tgt.x + tgt.vx * ld - m.x, az = tgt.z + tgt.vz * ld - m.z;
@@ -2105,7 +2117,11 @@ function updateMissiles(dt) {
         if (!s.alive || !hostile(m.team, s.team) || (s.isSub && s.depthT > 0.4)) continue;
         if (pointInShip(s, m.x, m.y, m.z, 1.4)) { missileHit(m, s); hit = true; break; }
       }
-      if (!hit && m.y < waveH(m.x, m.z)) { splash(m.x, m.z, 1.2); killMissile(m, true); hit = true; }
+      if (!hit && m.y < waveH(m.x, m.z)) {
+        splash(m.x, m.z, 1.2); hit = true;
+        const sub = m.asw ? S.ships.find(s => s.alive && s.isSub && hostile(m.team, s.team) && pointInShip2D(s, m.x, m.z, 6)) : null;
+        if (sub) missileHit(m, sub); else killMissile(m, true);
+      }
     }
     if (hit) continue;
     if (m.life <= 0) { killMissile(m, false); continue; }
@@ -2209,7 +2225,8 @@ function planeSteer(p, desiredYaw, dt, rate) {
   p.yaw += st; p.roll += (clamp(-st / Math.max(dt, 0.001) * 0.5, -0.9, 0.9) - p.roll) * Math.min(1, dt * 4);
 }
 function planeLaunchMissile(p, tgt, kind, dmg, speed, dir) {
-  launchMissile(p.owner, tgt, kind, dmg, speed, new V3(p.x, p.y - 0.8, p.z), dir);
+  const m = launchMissile(p.owner, tgt, kind, dmg, speed, new V3(p.x, p.y - 0.8, p.z), dir);
+  m.asw = isHeliK(p.kind);   // helikopter mühimmatı dalmış denizaltıyı da vurur
   if (kind !== 'bomb') Sfx.at('missile', p.x, p.y, p.z);
 }
 function planeDropTorp(p, tgt, hdg) {
@@ -2432,10 +2449,21 @@ function pickTarget(s) {
   }
   return best;
 }
+/* kargo rotası: önündeki en yakın engelin kısa tarafından teğet geçer */
+function cargoCourse(s) {
+  const dx = s.wp.x - s.x, dz = s.wp.z - s.z, want = Math.atan2(dx, dz), wd = Math.hypot(dx, dz);
+  let bd = Math.min(420, wd), best = null;
+  for (const o of OBST) {
+    const ox = o.x - s.x, oz = o.z - s.z, d = Math.hypot(ox, oz), R = o.r + s.def.L * 0.35 + 25, off = angDiff(want, Math.atan2(ox, oz));
+    if (Math.abs(off) > Math.PI / 2 || Math.abs(Math.sin(off)) * d > R || d - R > bd) continue;
+    bd = d - R; best = { brg: want + off, half: Math.asin(Math.min(1, R / d)), side: off > 0 ? -1 : 1 };
+  }
+  return best ? best.brg + best.side * best.half : want;
+}
 function aiUpdate(s, dt) {
   const def = s.def; if (!s.alive) return;
   if (def.ai === 'none') {
-    if (s.isObj && !s.static) { s.thr = 1; if (s.wp) steerToward(s, Math.atan2(s.wp.x - s.x, s.wp.z - s.z), 1.2); }
+    if (s.isObj && !s.static) { s.thr = s.arrived ? 0 : 1; if (s.arrived) s.rud = 0; if (s.wp) steerToward(s, cargoCourse(s), 1.2); }
     return;
   }
   s.aiT -= dt;
@@ -2523,7 +2551,7 @@ function updateProjectiles(dt) {
 }
 
 function clearWorld() {
-  for (const s of S.ships.slice()) { scene.remove(s.model); if (s.laserBeam) { scene.remove(s.laserBeam); } }
+  for (const s of S.ships.slice()) { scene.remove(s.model); if (s.laserBeam) { scene.remove(s.laserBeam); s.laserBeam.material.dispose(); } }
   S.ships.length = 0;
   for (const m of S.missiles) scene.remove(m.mesh); S.missiles.length = 0;
   for (const t of S.torps) scene.remove(t.mesh); S.torps.length = 0;
@@ -2690,7 +2718,7 @@ function buildWeaponButtons(def) {
     if (!avail[w.id]) return;
     const b = document.createElement('button'); b.className = 'wb ' + (w.big ? 'big' : 'sm'); b.id = 'wb-' + w.id;
     const lab = w.id === 'spec' ? SPECN[def.spec][0] : (w.id === 'hvy' ? HVY_NAME[def.hvy.kind][0] : w.lab);
-    b.innerHTML = ICONS[w.ico] + '<span>' + lab + '</span><b class="cnt"></b>';
+    b.innerHTML = ICONS[w.ico] + '<span' + (lab.length > 8 ? ' class="long"' : '') + '>' + lab + '</span><b class="cnt"></b>';
     if (!w.big) place(b, small.indexOf(w));
     const down = e => { e.preventDefault(); e.stopPropagation(); Sfx.init(); b.classList.add('hold'); try { b.setPointerCapture(e.pointerId); } catch (_) { } if (w.id === 'gun') IN.fire = true; else doAction(w.id); };
     const up = e => { b.classList.remove('hold'); if (w.id === 'gun') IN.fire = false; };
@@ -2822,7 +2850,7 @@ const joy = { id: null, ox: 0, oy: 0, max: 62 };
   });
   window.addEventListener('keyup', e => { if (K[e.code]) IN[K[e.code]] = false; if (e.code === 'Space') IN.fire = false; });
   window.addEventListener('blur', () => { IN.fire = false; IN.up = IN.down = IN.left = IN.right = false; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && S.mode === 'play' && !S.over && !S.paused) togglePause(); });
+  document.addEventListener('visibilitychange', () => { if (Sfx.ctx) { if (document.hidden) Sfx.ctx.suspend(); else Sfx.resume(); } if (document.hidden && S.mode === 'play' && !S.over && !S.paused) togglePause(); });
 })();
 function tapSelect(x, y) {
   const p = S.player; if (!p) return; let best = null, bd = 64;
@@ -2908,7 +2936,7 @@ function spawnEnemy(e, side) {
   }
   const mf = S.mf * S.diff, acc = clamp(0.4 + 0.5 * S.mf + (S.diff > 1 ? 0.1 : (S.diff < 1 ? -0.1 : 0)), 0.3, 0.97);
   const bn = BOSS_NAMES[Math.min(BOSS_NAMES.length - 1, Math.floor(M.m / 5) - 1)];
-  const s = spawnShip(def, 'enemy', { x, z, hdg: Math.atan2(p.x - x, p.z - z), hpMul: mf * (e.boss ? 1.45 : 1), dmgMul: mf * (tier >= 12 ? 0.22 : 0.34), acc, spdMul: e.boss ? 0.92 : 1, boss: e.boss, name: e.boss ? bn : (e.sub ? 'DENİZALTI' : def.code) });
+  const s = spawnShip(def, 'enemy', { x, z, hdg: Math.atan2(p.x - x, p.z - z), hpMul: mf * (e.boss ? 1.45 : 1) * (EASE[M.m] || EASE0).hp, dmgMul: mf * (tier >= 12 ? 0.22 : 0.34) * (EASE[M.m] || EASE0).dmg, acc, spdMul: e.boss ? 0.92 : 1, boss: e.boss, name: e.boss ? bn : (e.sub ? 'DENİZALTI' : def.code) });
   s.thr = 0.8; s.spd = s.spdMax * 0.5; if (e.boss) S.boss = s;
   return s;
 }
@@ -2921,6 +2949,7 @@ function startMission(m) {
   Sfx.init(); clearPreview(); clearWorld(); closeModal('m-res'); closeModal('m-pause');
   const M = MISSIONS[m - 1], obj = M[3];
   S.mission = { m, name: M[0], env: M[1], weather: M[2], obj, brief: M[4], t: 0, waves: genWaves(m).map(w => Object.assign({ done: false }, w)), spawned: 0, dur: obj === 'defend' ? 150 : (obj === 'survive' ? 140 : 0), cargo: [], goalZ: 1450, end: 0, win: false };
+  S.selM = m; S.warn.missile = S.warn.torp = S.warn.out = 0; IN.joyX = IN.joyY = 0;
   S.mi = m; S.diff = { easy: 0.8, normal: 1, hard: 1.3 }[PROFILE.set.diff] || 1; S.mf = missionFactor(m);
   applyWeather(M[2]); buildScenery(M[1]);
   const def = SHIPS[PROFILE.sel - 1];
@@ -2930,7 +2959,7 @@ function startMission(m) {
     const n = m >= 19 ? 4 : 3, cdf = EXTRA_DEFS.cargo;
     for (let i = 0; i < n; i++) { const c = spawnShip(cdf, 'ally', { x: (i - (n - 1) / 2) * 55, z: -190 - (i % 2) * 70, hdg: 0, hpMul: (0.55 + 0.45 * S.mf) * (1 + Math.max(0, recTier(m) - 8) * 0.25), isObj: true, name: 'KARGO ' + (i + 1) }); c.thr = 1; c.spd = 6; c.wp = { x: c.x, z: S.mission.goalZ }; S.mission.cargo.push(c); }
   } else if (obj === 'defend') {
-    const b = spawnShip(EXTRA_DEFS.platform, 'ally', { x: 0, z: 330, hdg: 0, hpMul: (0.5 + 0.7 * S.mf) * (1 + Math.max(0, recTier(m) - 8) * 0.45), isObj: true, static: true, name: 'PLATFORM' }); S.mission.base = b;
+    const b = spawnShip(EXTRA_DEFS.platform, 'ally', { x: 0, z: 330, hdg: 0, hpMul: (0.5 + 0.7 * S.mf) * (1 + Math.max(0, recTier(m) - 8) * 0.45) * (EASE[m] || EASE0).base, isObj: true, static: true, name: 'PLATFORM' }); S.mission.base = b;
   }
   S.over = false; S.paused = false; S.mode = 'play'; S.autoT = 0; IN.fire = false;
   CAM.yaw = 0; CAM.pitch = 0.24; CAM.zoom = 1; CAM.drag = -9;
@@ -3010,8 +3039,8 @@ function showResult() {
   openModal('m-res');
   const nx = $('r-next'); if (nx) nx.onclick = () => { PROFILE.sel = clamp(PROFILE.sel, 1, 20); startMission(m + 1); };
   $('r-retry').onclick = () => startMission(m);
-  $('r-hangar').onclick = () => { closeModal('m-res'); goMenu('hangar'); };
-  $('r-camp').onclick = () => { closeModal('m-res'); goMenu('camp'); };
+  $('r-hangar').onclick = () => { S.fromCamp = true; closeModal('m-res'); goMenu('hangar'); };
+  $('r-camp').onclick = () => { if (win && m < 40) S.selM = m + 1; closeModal('m-res'); goMenu('camp'); };
 }
 
 /* ==========================================================================
@@ -3047,7 +3076,7 @@ function buildCampaign() {
     '<div class="kv"><span>Seçili gemin</span><b>' + ship.code + '</b></div>' +
     '<div style="display:flex;gap:.5rem;margin-top:auto"><button class="btn sm" id="ci-ship">GEMİ DEĞİŞTİR</button><button class="btn go" style="flex:1" id="ci-go">SAVAŞA BAŞLA</button></div>';
   $('ci-go').onclick = () => { Sfx.play('ok'); startMission(m); };
-  $('ci-ship').onclick = () => { goMenu('hangar'); };
+  $('ci-ship').onclick = () => { S.fromCamp = true; goMenu('hangar'); };
 }
 let maxStat = null;
 function shipStats(def, up) {
@@ -3108,10 +3137,10 @@ function refreshSettings() {
 }
 function setupMenus() {
   $('bt-camp').onclick = () => { Sfx.init(); Sfx.play('ui'); goMenu('camp'); };
-  $('bt-hangar').onclick = () => { Sfx.init(); Sfx.play('ui'); goMenu('hangar'); };
+  $('bt-hangar').onclick = () => { Sfx.init(); Sfx.play('ui'); S.fromCamp = false; goMenu('hangar'); };
   $('bt-set').onclick = () => { Sfx.init(); refreshSettings(); openModal('m-set'); };
   $('bt-help').onclick = () => { Sfx.init(); openModal('m-help'); };
-  $('camp-back').onclick = () => goMenu('title'); $('hg-back').onclick = () => goMenu(S.fromCamp ? 'camp' : 'title'); $('camp-hangar').onclick = () => goMenu('hangar');
+  $('camp-back').onclick = () => goMenu('title'); $('hg-back').onclick = () => goMenu(S.fromCamp ? 'camp' : 'title'); $('camp-hangar').onclick = () => { S.fromCamp = true; goMenu('hangar'); };
   $('h-close').onclick = () => closeModal('m-help'); $('s-close').onclick = () => { closeModal('m-set'); saveProfile(); };
   document.querySelectorAll('#s-q .btn').forEach(b => b.onclick = () => { PROFILE.set.q = b.dataset.v; applyQuality(); saveProfile(); refreshSettings(); });
   document.querySelectorAll('#s-d .btn').forEach(b => b.onclick = () => { PROFILE.set.diff = b.dataset.v; saveProfile(); refreshSettings(); });
@@ -3139,7 +3168,7 @@ function updateHud() {
   if (hc.spd !== sv) { hc.spd = sv; $('hspd').textContent = sv + ' kt'; }
   const M = S.mission, obj = M.obj; let ot = OBJ_NAME[obj], tm = '';
   if (obj === 'destroy' || obj === 'hunt') ot += ' · KALAN ' + enemyCount();
-  else if (obj === 'convoy') ot += ' · ' + M.cargo.filter(c => c.alive).length + '/' + M.cargo.length + ' · ' + Math.max(0, Math.round(M.goalZ - (M.cargo.find(c => c.alive) || { z: 0 }).z)) + 'm';
+  else if (obj === 'convoy') ot += ' · ' + M.cargo.filter(c => c.alive).length + '/' + M.cargo.length + ' · ' + Math.max(0, ...M.cargo.filter(c => c.alive && !c.arrived).map(c => Math.round(M.goalZ - c.z))) + 'm';
   else if (obj === 'defend') ot += ' · PLATFORM %' + Math.round(M.base.frac * 100);
   if (M.dur) { const r = Math.max(0, M.dur - M.t); tm = Math.floor(r / 60) + ':' + String(Math.floor(r % 60)).padStart(2, '0'); }
   if (hc.obj !== ot) { hc.obj = ot; $('hobj').textContent = ot; } if (hc.time !== tm) { hc.time = tm; $('htime').textContent = tm; }
@@ -3177,7 +3206,7 @@ function frame(now) {
       if (!S.paused) {
         S.t += dt;
         updatePlayer(dt); updateShips(dt); updateProjectiles(dt); updateMission(dt);
-        Sfx.setEngine(S.player ? clamp(Math.abs(S.player.spd) / S.player.spdMax, 0, 1) : 0, curWeather === 'storm');
+        if (!S.over) Sfx.setEngine(S.player ? clamp(Math.abs(S.player.spd) / S.player.spdMax, 0, 1) : 0, curWeather === 'storm');
         updateCamera(dt); updateEnvironment(dt);
         fxA.update(dt); fxN.update(dt);
       } else { updateCamera(0); }

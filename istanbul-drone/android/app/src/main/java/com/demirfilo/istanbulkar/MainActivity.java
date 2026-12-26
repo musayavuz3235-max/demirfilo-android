@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
                         : cutoutJs(c.getSafeInsetLeft() / d, c.getSafeInsetTop() / d, c.getSafeInsetRight() / d, c.getSafeInsetBottom() / d);
                 web.evaluateJavascript(insetsJs, null);
             }
-            return in;
+            return v.onApplyWindowInsets(in);
         });
         setContentView(web);
         web.loadUrl(START);

@@ -24,7 +24,7 @@ export class UI {
   raceEnd(c, t, rec, best) { this.toast(rec ? `${c.ad}: ${num(t, 1)} sn, yeni rekor` : `${c.ad}: ${num(t, 1)} sn (rekor ${num(best, 1)})`); }
   arrow(a) { const e = $('arrow'); if (a == null) { e.style.opacity = 0; return; } e.style.opacity = 1; e.style.transform = `rotate(${a}rad)`; }
   flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = .9; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity .5s'; f.style.opacity = 0; })); }
-  pol(o) { $('polaroid').hidden = !o; if (o) { $('polI').src = o.src; $('polT').textContent = o.t; $('polS').textContent = o.s; $('polSave').textContent = 'Kaydet'; } else this.app.photoClosed(); }
+  pol(o) { $('polaroid').hidden = !o; if (o) { $('polI').src = o.src; $('polT').textContent = o.t; $('polS').textContent = o.s; $('polSave').hidden = !window.Android && self !== top; /* gömülü sayfada indirme engelli */ } else this.app.photoClosed(); }
   labels(c, t, f) { $('camL').textContent = c; $('timeL').textContent = t; $('bFast').setAttribute('aria-pressed', f); }
 
   tab(t) {

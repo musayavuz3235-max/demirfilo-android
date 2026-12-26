@@ -1,0 +1,30 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.demirfilo.istanbulkar'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.demirfilo.istanbulkar'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Telefona doğrudan kurulabilsin diye geliştirme anahtarıyla imzalanır.
+            // Play Store'a yüklemek için kendi imza anahtarını tanımla.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

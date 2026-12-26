@@ -1,0 +1,16 @@
+{
+  "name": "istanbul-kar-ucusu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Karlı İstanbul üzerinde 3B drone uçuş oyunu (Android)",
+  "scripts": {
+    "build": "node tools/build_web.mjs",
+    "dev": "node tools/build_web.mjs --serve"
+  },
+  "devDependencies": {
+    "@fontsource/saira-semi-condensed": "^5.0.0",
+    "@fontsource/marcellus": "^5.0.0",
+    "esbuild": "^0.24.0",
+    "three": "^0.171.0"
+  }
+}

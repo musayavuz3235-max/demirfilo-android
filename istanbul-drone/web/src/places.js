@@ -1,0 +1,22 @@
+// x: doğu, n: kuzey (m) ; y: varışta uçuş yüksekliği (deniz seviyesinden) ; from: varış noktası (yerin çevresinde bakış konumu)
+export const PLACES = [
+  { id: 'meydan', ad: 'Sultanahmet Meydanı', x: 60, n: -640, h: 50, from: [-62, -815], y: 72, r: 95, bilgi: 'Bizans’ın at yarışı pisti Hipodrom’un yeri. Dikilitaş’ı Mısır firavunu III. Thutmose yaptırmıştı; taş 390 yılında bu meydana dikildi.' },
+  { id: 'ayasofya', ad: 'Ayasofya', x: 424, n: -386, h: 75, from: [262, -520], y: 84, r: 85, bilgi: 'İmparator Justinianus döneminde, 532–537 arasında yalnızca beş yılda yapıldı. Ana kubbe yerden yaklaşık 55 metre yükseklikte.' },
+  { id: 'sultanahmet', ad: 'Sultanahmet Camii', x: 158, n: -750, h: 65, from: [285, -575], y: 86, r: 80, bilgi: 'Sedefkâr Mehmed Ağa’nın eseri, 1609–1616. Altı minaresiyle tanınır; içini yirmi binden fazla İznik çinisi süsler.' },
+  { id: 'topkapi', ad: 'Topkapı Sarayı', x: 730, n: 20, h: 72, from: [610, -205], y: 92, r: 130, bilgi: 'Osmanlı padişahlarının yaklaşık dört yüz yıl yaşadığı saray. Sivri külahlı Adalet Kulesi, Divan’ın hemen üstünde yükselir.' },
+  { id: 'gulhane', ad: 'Gülhane Parkı', x: 470, n: 130, h: 30, from: [330, -30], y: 52, r: 120, bilgi: 'Bir zamanlar Topkapı Sarayı’nın dış bahçesiydi. 1839’da Tanzimat Fermanı burada okundu; park 1912’de halka açıldı.' },
+  { id: 'eminonu', ad: 'Eminönü', x: -236, n: 545, h: 30, from: [-95, 790], y: 46, r: 110, bilgi: 'Yeni Cami, Mısır Çarşısı ve vapur iskeleleri yan yana. Galata Köprüsü’nün üstünde balıkçılar kar demeden olta sallar.' },
+  { id: 'suleymaniye', ad: 'Süleymaniye Camii', x: -921, n: 449, h: 90, from: [-760, 610], y: 112, r: 95, bilgi: 'Mimar Sinan’ın eseri, 1550–1557. Kubbesi yaklaşık 53 metre yükseklikte; on şerefesi Süleyman’ın onuncu padişah oluşunu anlatır.' },
+  { id: 'universite', ad: 'İstanbul Üniversitesi', x: -904, n: -40, h: 80, from: [-872, -262], y: 84, r: 105, bilgi: 'Anıtsal kapı, eski Harbiye Nezareti’nin girişiydi. Arkadaki Beyazıt Kulesi hava durumunu ışıkla bildirir: kırmızı ışık, kar demektir.' },
+  { id: 'beyazit', ad: 'Beyazıt Camii', x: -804, n: -205, h: 85, from: [-960, -120], y: 92, r: 70, bilgi: 'Sultan II. Bayezid yaptırdı, 1501–1506. İki minaresinin arası 79 metredir; bu yüzden uzaktan iki ayrı camiye aitmiş gibi durur.' },
+  { id: 'kapalicarsi', ad: 'Kapalıçarşı', x: -565, n: -155, h: 60, from: [-470, -330], y: 92, r: 85, bilgi: 'Temeli 1461’de Fatih Sultan Mehmet döneminde atıldı. Altmıştan fazla sokağı ve binlerce dükkânı tek çatı altında toplar.' },
+  { id: 'galata', ad: 'Galata Kulesi', x: -66, n: 1514, h: 85, from: [30, 1370], y: 100, r: 65, bilgi: 'Cenevizliler 1348’de yaptı. Evliya Çelebi’ye göre Hezârfen Ahmed Çelebi buradan kanat takıp Üsküdar’a uçtu.' },
+  { id: 'kizkulesi', ad: 'Kız Kulesi', x: 2445, n: 1010, h: 14, from: [2350, 940], y: 20, r: 60, bilgi: 'Salacak açığındaki küçük adada durur. Tarih boyunca gözetleme kulesi, deniz feneri ve karantina yeri olarak kullanıldı.' },
+  { id: 'kopru', ad: '15 Temmuz Köprüsü', x: 4800, n: 3955, h: 90, from: [4420, 3640], y: 70, r: 220, bilgi: 'Boğaz’ın ilk köprüsü, 30 Ekim 1973’te açıldı. İki kulesinin arası 1.074 metre. Altından geçmeyi dene!' },
+  { id: 'ortakoy', ad: 'Ortaköy Camii', x: 4353, n: 3921, h: 22, from: [4390, 3805], y: 24, r: 55, bilgi: 'Asıl adı Büyük Mecidiye Camii; Balyan ailesinin 1850’lerde yaptığı eser. Boğaz’ın tam kıyısında, köprünün ayağında durur.' },
+];
+// Halka parkurları: [x, n, yükseklik]
+export const COURSES = [
+  { id: 'yarimada', ad: 'Tarihi Yarımada', alt: 'Sultanahmet’ten Galata’ya', p: [[20, -700, 68], [250, -590, 66], [290, -440, 76], [345, -285, 78], [500, -215, 78], [650, -128, 80], [800, 70, 78], [905, 300, 52], [760, 480, 42], [420, 560, 26], [90, 690, 22], [-90, 800, 20], [-330, 720, 26], [-560, 640, 62], [-760, 560, 92], [-930, 320, 112], [-930, 40, 104], [-905, -185, 90], [-845, -305, 94], [-560, -330, 100], [-300, -120, 100], [-190, 240, 72], [-195, 470, 56], [-215, 700, 26], [-130, 940, 24], [0, 1240, 74], [25, 1440, 94], [-40, 1610, 108]] },
+  { id: 'bogaz', ad: 'Boğaz Geçişi', alt: 'Eminönü’nden köprünün altına', p: [[-60, 760, 20], [260, 860, 16], [700, 900, 14], [1150, 900, 16], [1650, 940, 14], [2150, 960, 14], [2400, 1080, 26], [2560, 1380, 18], [2720, 1800, 14], [2700, 2300, 16], [2500, 2700, 22], [2750, 3080, 20], [3150, 3300, 14], [3600, 3460, 14], [4050, 3620, 16], [4330, 3800, 22], [4650, 3850, 34], [4960, 3990, 30], [5200, 4150, 46]] },
+];

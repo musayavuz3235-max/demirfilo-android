@@ -16,9 +16,19 @@ Sultanahmet Meydanı, Ayasofya, Sultanahmet Camii, Topkapı Sarayı, Gülhane Pa
 | Sağ kol | Yüksel, alçal, sağa ve sola dön |
 | Ekranı sürükle | Dön, yukarı ve aşağı bak |
 | İki parmak | Yakınlaş, uzaklaş |
+| Uçuş modu düğmesi | Sinema (yavaş), Normal, Spor (hızlı) |
+| İniş düğmesi | En yakın piste kendisi iner |
 | Harita | Listeden bir yer ya da haritada herhangi bir nokta seç |
 
-Ayrıca üç kamera (takip, pilot, sinema), gündüz / akşam / gece, kar yoğunluğu, kar kristalleri, fotoğraf defteri ve iki halka parkuru var. Klavye (WASD, oklar, M, V, T, F) ve oyun kolu da çalışır.
+Ayrıca üç kamera (takip, pilot, sinema), gündüz / akşam / gece, kar yoğunluğu, kar kristalleri, fotoğraf defteri ve iki halka parkuru var. Klavye (WASD, oklar, M, V, T, F, H) ve oyun kolu da çalışır.
+
+## Simülasyon ve görevler
+
+Drone pistten kalkar ve piste iner. Pil hızla, tırmanışla ve rüzgârla azalır; %10'da en yakın piste kendisi döner. Pistte pil dolar, çarpma hasarı onarılır. Ayarlardan "Serbest" seçilirse pil, rüzgâr ve hasar kapanır.
+
+Altı görev (süre ve hasara göre üç yıldız), iki halka parkuru ve kendi kendine oynayan bir sinema turu vardır.
+
+Görüntü ayarı Orta ve Yüksek iken güneş gölgesi, su yansıması, köşe gölgelenmesi ve ışık parlaması açıktır; Düşük'te yalnızca gölge kalır. Telefon yetişemezse oyun önce çözünürlüğü düşürür, sonra bu efektleri kapatır.
 
 ## APK derleme
 

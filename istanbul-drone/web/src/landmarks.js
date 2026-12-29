@@ -9,7 +9,7 @@ const PINK = [214, 158, 130], CREAM = [226, 216, 196], GREY = [176, 172, 164], D
 const Q4 = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
 
 function add(scene, G, base, o = {}) {
-  const m = G.mesh(worldMaterial({ flood: o.flood ?? 1, base, ...o })); scene.add(m); if (!o.ghost) stampMesh(G); (W.heroes ||= []).push(m); return m;
+  const m = G.mesh(worldMaterial({ flood: o.flood ?? 1, base, ...o })); m.layers.enable(1); m.layers.enable(3); scene.add(m); if (!o.ghost) stampMesh(G); (W.heroes ||= []).push(m); return m;
 }
 // sütunlu, kemerli, kubbeli revak: (a0,b0)->(a1,b1), dış yüzü yürüyüş yönünün sağında
 function portico(G, a0, b0, a1, b1, n, depth, h, r, c, o = {}) {

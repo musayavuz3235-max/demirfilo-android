@@ -7,6 +7,7 @@ export const U = {
   uSunCol: { value: new THREE.Color() }, uSkyAmb: { value: new THREE.Color() }, uGndAmb: { value: new THREE.Color() },
   uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() },
   uFogK: { value: 1 / 3000 }, uNight: { value: 0 }, uTime: { value: 0 }, uSnowAmt: { value: 1 },
+  uShadow: { value: null }, uShM: { value: new THREE.Matrix4() }, uShC: { value: new THREE.Vector4(0, 0, 0, 0) }, uRefl: { value: null }, uReM: { value: new THREE.Matrix4() }, uReflK: { value: 0 },
   uBounds: { value: new THREE.Vector4(-2688, 6016, -4992, 2560) }, // x0,x1,z0,z1
 };
 
@@ -31,9 +32,18 @@ vec3 fogged(vec3 c,vec3 wp){
   f=max(f,1.-smoothstep(40.,950.,e));               // dünyanın kenarı kar sisine karışır
   return mix(c,skyColor(vec3(v.x,max(v.y,.0)*.6,v.z)),f);
 }
-vec3 lightAt(vec3 n){
+precision highp sampler2DShadow;
+uniform sampler2DShadow uShadow; uniform mat4 uShM; uniform vec4 uShC;
+float shadowAt(vec3 wp,vec3 n){                      // 1 = güneş, 0 = gölge
+  if(uShC.z<1.) return 1.;
+  float e=smoothstep(uShC.z*.8,uShC.z,length(wp.xz-uShC.xy)); if(e>=1.) return 1.;
+  vec3 s=(uShM*vec4(wp+n*.55,1.)).xyz; float k=uShC.w*1.1;
+  float r=texture(uShadow,s+vec3(-k,-k*.4,0.))+texture(uShadow,s+vec3(k*.4,-k,0.))+texture(uShadow,s+vec3(k,k*.4,0.))+texture(uShadow,s+vec3(-k*.4,k,0.));
+  return mix(r*.25,1.,e);
+}
+vec3 lightAt(vec3 n,vec3 wp){
   float d=dot(n,uSun);
-  return mix(uGndAmb,uSkyAmb,n.y*.5+.5)+uSunCol*max(d*.85+.15,0.);
+  return mix(uGndAmb,uSkyAmb,n.y*.5+.5)+uSunCol*max(d*.92+.08,0.)*(d>-.08?shadowAt(wp,n):0.);
 }
 `;
 
@@ -96,12 +106,13 @@ void main(){
   snow=max(snow,dust*(1.-win));
   vec3 sc=vec3(.80,.845,.90)*(.86+.14*n1+.12*n2); if(L==9.) sc*=.86+.14*t.g;
   alb=mix(alb,sc,snow);
-  vec3 li=lightAt(n);
+  vec3 li=lightAt(n,vW);
   vec3 c=alb*li;
   // cam yansıması ve gece ışıkları
   if(win>0.){
     float fr=pow(1.-max(dot(n,V),0.),3.);
     c+=win*skyColor(reflect(-V,n))*(.10+.5*fr)*(1.-uNight*.8);
+    c+=win*uSunCol*pow(max(dot(reflect(-V,n),uSun),0.),90.)*2.2*shadowAt(vW,n);
     vec2 cell=floor(vUv*vec2(2.,2.))+floor(vC.xy*97.)+floor(vec2(vW.x,vW.z)*.02);
     float lit=step(L==6.?.25:.58,hash(cell));
     vec3 wc=mix(vec3(1.,.62,.26),vec3(1.,.80,.52),hash(cell+7.3));
@@ -155,7 +166,8 @@ void main(){
   vec3 a=mix(base,slush,clamp(cov,0.,1.)*uSnowAmt);
   vec3 n=normalize(vN+vec3((n3-.5)*.42+(n4-.5)*.30,0.,(n2-.5)*.30+(n4-n3)*.36)*near);
   float sh=g.b; float ds=length(vW.xz-uDrone.xy); sh*=1.-uDrone.w*.5*(1.-smoothstep(uDrone.z*.35,uDrone.z,ds));
-  vec3 c=a*(lightAt(n))*mix(.55,1.,sh);
+  vec3 c=a*lightAt(n,vW)*mix(.62,1.,sh);
+  float gl=pow(max(dot(reflect(normalize(vW-cameraPosition),n),uSun),0.),24.); c+=uSunCol*gl*.22*cov*near*step(.62,n4);   // kar pırıltısı
   c*=mix(vec3(.86,.92,1.06),vec3(1.),sh);
   // gece sokak lambaları: yolların sıcak ışıltısı
   float lamp=smoothstep(.35,.8,g.r)*(.45+.55*smoothstep(.45,.75,n1*.6+n2*.4));
@@ -170,7 +182,7 @@ export function waterMaterial(coast, world) {
     uniforms: { ...U, uCoast: { value: coast }, uWR: { value: world } },
     vertexShader: `varying vec3 vW; void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: /* glsl */`
-uniform sampler2D uCoast; uniform vec4 uWR; varying vec3 vW;
+uniform sampler2D uCoast,uRefl; uniform mat4 uReM; uniform float uReflK; uniform vec4 uWR; varying vec3 vW;
 ${COMMON}
 void main(){
   vec3 V=cameraPosition-vW; float d=length(V); V/=d;
@@ -184,7 +196,9 @@ void main(){
   vec3 deep=mix(vec3(.018,.070,.088),vec3(.006,.012,.022),uNight);
   vec3 scat=mix(vec3(.030,.095,.108),vec3(.005,.010,.018),uNight)*(.55+.9*b.x*a.x+.35*(e.x-.5)*k);
   vec3 c=deep*.9+scat;
-  c=mix(c,skyColor(R)*.90,fr*.92);
+  vec3 rf=skyColor(R)*.90;
+  if(uReflK>.5){ vec4 q=uReM*vec4(vW,1.); vec2 ru=q.xy/q.w+nn*vec2(.10,.32)*k2; vec4 r=texture2D(uRefl,clamp(ru,.002,.998)); rf=mix(rf,lin(r.rgb)*1.05,r.a*.92); fr=min(1.,fr+r.a*.10); }
+  c=mix(c,rf,fr*.92);
   float s=pow(max(dot(R,uSun),0.),70.); c+=uSunCol*s*.7;
   float sd=texture2D(uCoast,vec2((vW.x-uWR.x)/uWR.z,(-vW.z-uWR.y)/uWR.w)).r;
   float sh=smoothstep(.36,.50,sd);

@@ -79,7 +79,7 @@ export function buildTerrain(scene, q) {
   // rıhtım duvarları
   const G = new Geo(8192);
   for (const c of W.meta.coast) for (let i = 1; i < c.length; i++) { const [a, b] = [c[i - 1], c[i]], h = Math.max(ground(a[0], a[1]), 1.7), h2 = Math.max(ground(b[0], b[1]), 1.7); for (const [p, q, hp, hq] of [[a, b, h, h2], [b, a, h2, h]]) G.quad([p[0], -1.5, p[1]], [q[0], -1.5, q[1]], [q[0], hq + .25, q[1]], [p[0], hp + .25, p[1]], L.STONE, [128, 124, 118], { ao: .4 }); }
-  const mq = G.mesh(worldMaterial()); mq.frustumCulled = false; scene.add(mq);
+  const mq = G.mesh(worldMaterial()); mq.frustumCulled = false; mq.layers.enable(1); mq.layers.enable(3); scene.add(mq);
 }
 
 /* ---------- binalar ---------- */
@@ -102,7 +102,7 @@ export async function buildCity(scene, q, step, tick) {
   }
   for (const [k, c] of chunks) {
     const m = c.g.mesh(mat), M = c.marks, at = f => M[Math.min(M.length - 1, Math.floor(M.length * f))];
-    m.userData = { full: c.g.m, mid: at(.62), low: at(.28) }; m.renderOrder = 1; scene.add(m); W.chunks.push(m); c.g = null;
+    m.userData = { full: c.g.m, mid: at(.62), low: at(.28) }; m.renderOrder = 1; m.layers.enable(1); m.layers.enable(3); scene.add(m); W.chunks.push(m); c.g = null;
   }
   W.bld = null;
 }
@@ -196,7 +196,7 @@ export function buildTrees(scene, q) {
   for (const c of B.values()) c.forEach((a, t) => {
     if (!a.length) return; const im = new THREE.InstancedMesh(G[t], mat, a.length); a.sort(() => R() - .5);
     a.forEach(([x, n, s], i) => { Q.setFromAxisAngle(Y, R() * 6.28); const k = s * (.92 + R() * .16); M.compose(new THREE.Vector3(x, ground(x, n) - .15, -n), Q, new THREE.Vector3(k, s, k)); im.setMatrixAt(i, M); });
-    im.computeBoundingSphere(); im.matrixAutoUpdate = false; im.userData.n = a.length; scene.add(im); W.treeChunks.push(im);
+    im.computeBoundingSphere(); im.matrixAutoUpdate = false; im.userData.n = a.length; im.layers.enable(2); scene.add(im); W.treeChunks.push(im);
   });
 }
 function treeGeo(P, N, T, C, I) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; }
@@ -230,13 +230,13 @@ function twigTexture() { // özyinelemeli çıplak dal; üst kenarlarda kar
 }
 function treeMaterial() {
   return new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { ...U, uTwig: { value: twigTexture() } },
+    side: THREE.DoubleSide, uniforms: { ...U, uTwig: { value: W.twig = twigTexture() } },
     vertexShader: `attribute vec3 aC; varying vec3 vN,vW,vC; varying vec2 vT; uniform float uTime; void main(){vec4 w=instanceMatrix*vec4(position,1.); float s=sin(uTime*1.3+w.x*.21+w.z*.17)*.012*position.y; w.x+=s; w.z+=s*.6; vW=w.xyz; vN=normalize(mat3(instanceMatrix)*normal); vT=uv; vC=aC; gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: `uniform sampler2D uTwig; varying vec3 vN,vW,vC; varying vec2 vT; ${COMMON}
 void main(){ vec3 a=vC; vec3 n=normalize(vN);
   if(vT.x>-.5){ vec4 t=texture2D(uTwig,vT); float d=length(vW-cameraPosition); if(t.a<mix(.42,.16,smoothstep(40.,500.,d))) discard; a=lin(t.rgb/max(t.a,.3)); a=mix(a,vec3(.62,.655,.70),.18*uSnowAmt); }
   else { float k=texture2D(uNoise,vW.xz*.55+vW.y*.37).g; if(!gl_FrontFacing) a*=.45; float s=vT.x<-1.5?smoothstep(.50,.66,k*.8+n.y*(vT.x<-2.5?.14:.30)):smoothstep(.5,.8,n.y+k*.4)*.6; a=mix(a,vec3(.78,.83,.885),s*uSnowAmt); }
-  vec3 c=a*lightAt(n)*(.72+.28*smoothstep(0.,6.,vW.y)); gl_FragColor=vec4(toScreen(fogged(c,vW)),1.); }`,
+  vec3 c=a*lightAt(n,vW)*(.72+.28*smoothstep(0.,6.,vW.y)); gl_FragColor=vec4(toScreen(fogged(c,vW)),1.); }`,
   });
 }
 

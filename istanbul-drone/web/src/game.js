@@ -17,7 +17,7 @@ export class Game {
     // halkalar
     this.rings = new THREE.Group(); scene.add(this.rings); this.ringG = new THREE.TorusGeometry(9, .55, 10, 48); this.ringM = [this.mk([.95, .30, .18]), this.mk([.10, .62, .74])];
   }
-  mk(c) { const m = this.mat.clone(); m.uniforms = { ...U, uC: { value: new THREE.Color(...c) } }; return m; }
+  mk(c) { const u0 = this.mat.uniforms; this.mat.uniforms = {}; const m = this.mat.clone(); this.mat.uniforms = u0; m.uniforms = { ...U, uC: { value: new THREE.Color(...c) } }; return m; }
   flake() { const P = [], I = []; const box = (cx, cy, l, w, a) => { const s = P.length / 3, c = Math.cos(a), d = Math.sin(a); for (const z of [-.16, .16]) for (const [x, y] of [[0, -w], [l, -w * .7], [l, w * .7], [0, w]]) P.push(cx + x * c - y * d, cy + x * d + y * c, z); I.push(s, s + 2, s + 1, s, s + 3, s + 2, s + 4, s + 5, s + 6, s + 4, s + 6, s + 7); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; I.push(s + i, s + j, s + j + 4, s + i, s + j + 4, s + i + 4); } }; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; box(0, 0, 2, .16, a); for (const t of [.85, 1.35]) for (const q of [-1, 1]) box(Math.cos(a) * t, Math.sin(a) * t, .62 - t * .16, .11, a + q * 1.05); } let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g = g.toNonIndexed(); g.computeVertexNormals(); return g; }
   save() { store.set(this.s); }
   count(k) { let n = 0, v = this.s.kr[k] || 0; while (v) { n += v & 1; v >>= 1; } return n; }
@@ -29,7 +29,7 @@ export class Game {
     if (this.race) this.raceStep(dt, t, dr);
   }
   arrive(ad) { const b = PLACES.find(p => p.ad === ad); if (!b) return; this.near = b; const first = !this.s.gez[b.id]; if (first) { this.s.gez[b.id] = 1; this.save(); this.audio.chime(6); } this.ui.card(b, first); }
-  startRace(id, dr) { this.stopRace(); const c = COURSES.find(c => c.id === id); this.race = { c, i: 0, t: 0, on: false }; c.p.forEach(([x, n, y], i) => { const m = new THREE.Mesh(this.ringG, this.ringM[1]); m.position.set(x, Math.max(y, obstacle(x, n) + 12), -n); const q = c.p[Math.min(i + 1, c.p.length - 1)], r = c.p[Math.max(i - 1, 0)]; m.rotation.y = Math.atan2(q[0] - r[0], -(q[1] - r[1])); this.rings.add(m); }); const [a, b] = c.p, h = Math.atan2(-(b[0] - a[0]), b[1] - a[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), bx = a[0] - (b[0] - a[0]) / l * 45, bn = a[1] - (b[1] - a[1]) / l * 45; dr.auto = null; dr.v.set(0, 0, 0); dr.p.set(bx, Math.max(this.rings.children[0].position.y, obstacle(bx, bn) + 6), -bn); dr.yaw = h; this.ui.race(this.race); }
+  startRace(id, dr) { this.onRace?.(); this.stopRace(); dr.landed = false; dr.spool = 1; const c = COURSES.find(c => c.id === id); this.race = { c, i: 0, t: 0, on: false }; c.p.forEach(([x, n, y], i) => { const m = new THREE.Mesh(this.ringG, this.ringM[1]); m.position.set(x, Math.max(y, obstacle(x, n) + 12), -n); const q = c.p[Math.min(i + 1, c.p.length - 1)], r = c.p[Math.max(i - 1, 0)]; m.rotation.y = Math.atan2(q[0] - r[0], -(q[1] - r[1])); this.rings.add(m); }); const [a, b] = c.p, h = Math.atan2(-(b[0] - a[0]), b[1] - a[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), bx = a[0] - (b[0] - a[0]) / l * 45, bn = a[1] - (b[1] - a[1]) / l * 45; dr.auto = null; dr.v.set(0, 0, 0); dr.p.set(bx, Math.max(this.rings.children[0].position.y, obstacle(bx, bn) + 6), -bn); dr.yaw = h; this.ui.race(this.race); }
   stopRace() { this.race = null; this.rings.clear(); this.ui.race(null); }
   raceStep(dt, t, dr) {
     const r = this.race, ch = this.rings.children; if (!r.on && dr.v.length() > 2) r.on = true; if (r.on) r.t += dt; ch.forEach((m, i) => { m.visible = i >= r.i && i < r.i + 4; m.material = this.ringM[i === r.i ? 0 : 1]; m.scale.setScalar(i === r.i ? 1.05 + Math.sin(t * 5) * .05 : .9); });
@@ -37,7 +37,7 @@ export class Game {
   }
   photo(cam) { // kadrajda hangi yapı var, ne kadar ortada?
     const v = new THREE.Vector3(); let best = null; for (const p of PLACES) { v.set(p.x, p.h, -p.n); const d = v.distanceTo(cam.position); if (d > 1100) continue; v.project(cam); if (v.z > 1 || Math.abs(v.x) > .85 || Math.abs(v.y) > .9) continue; const s = 1 - Math.hypot(v.x * .8, v.y * .6) * .75, z = Math.min(1, p.r * 3.2 / d), k = Math.max(0, s * (.35 + .65 * z)); if (!best || k > best.k) best = { p, k }; }
-    if (!best || best.k < .28) return null; const pct = Math.round(Math.min(1, best.k * 1.08) * 100), first = !this.s.foto[best.p.id]; this.s.foto[best.p.id] = Math.max(this.s.foto[best.p.id] || 0, pct); this.save(); this.ui.progress(); return { ad: best.p.ad, pct, first };
+    if (!best || best.k < .28) return null; const pct = Math.round(Math.min(1, best.k * 1.08) * 100), first = !this.s.foto[best.p.id]; this.s.foto[best.p.id] = Math.max(this.s.foto[best.p.id] || 0, pct); this.save(); this.ui.progress(); return { ad: best.p.ad, pct, first, id: best.p.id };
   }
 }
 export { PLACES, COURSES, N };

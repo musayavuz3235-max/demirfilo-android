@@ -1,5 +1,6 @@
 package com.optikpuan.okuyucu.ui.exams
 
+import android.content.ActivityNotFoundException
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -331,7 +332,13 @@ private fun ReadyDialog(form: ReadyForm, snackbar: SnackbarHostState, onDismiss:
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.forms_share)) }
                 OutlinedButton(
-                    onClick = { saver.launch(form.file.name) },
+                    onClick = {
+                        try {
+                            saver.launch(form.file.name)
+                        } catch (e: ActivityNotFoundException) {
+                            message = R.string.no_file_picker
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.forms_save)) }
                 message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }

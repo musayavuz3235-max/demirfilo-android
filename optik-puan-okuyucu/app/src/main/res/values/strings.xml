@@ -101,6 +101,7 @@
     <string name="forms_save">Telefona kaydet</string>
     <string name="forms_saved">Kaydedildi.</string>
     <string name="forms_save_failed">Kaydedilemedi.</string>
+    <string name="no_file_picker">Bu cihazda dosya seçici bulunamadı.</string>
     <string name="forms_print_unavailable">Bu cihazda yazdırma hizmeti yok. “Paylaş” veya “Telefona kaydet” seçeneğini kullan.</string>
     <string name="forms_failed">Form oluşturulamadı.</string>
     <string name="forms_blank_name">boş form</string>

@@ -1,5 +1,7 @@
 package com.optikpuan.okuyucu.ui.students
 
+import android.content.ActivityNotFoundException
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -139,7 +142,14 @@ fun ClassDetailScreen(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) onImport(uri)
     }
-    val pickFile = { picker.launch(arrayOf("*/*")) }
+    val context = LocalContext.current
+    val pickFile: () -> Unit = {
+        try {
+            picker.launch(arrayOf("*/*"))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.no_file_picker, Toast.LENGTH_LONG).show()
+        }
+    }
 
     Scaffold(
         topBar = {

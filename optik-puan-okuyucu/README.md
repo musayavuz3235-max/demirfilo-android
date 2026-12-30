@@ -8,7 +8,7 @@ tamamen çevrimdışı Android uygulaması. INTERNET izni yoktur.
 | # | Aşama | Durum |
 |---|---|---|
 | 1 | Proje, veri modeli, sınıf ve öğrenci listesi, Excel/CSV içe aktarma | ✅ |
-| 2 | Sınav tanımlama ve PDF form üretme | test ediliyor |
+| 2 | Sınav tanımlama ve PDF form üretme | ✅ |
 | 3 | Okuma motoru ve örnek görüntü testleri | bekliyor |
 | 4 | Kamerayla seri okutma, kontrol ve düzeltme | bekliyor |
 | 5 | Sonuçlar, .xlsx dışa aktarma ve paylaşma | bekliyor |

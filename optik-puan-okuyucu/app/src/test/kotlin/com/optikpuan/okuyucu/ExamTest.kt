@@ -2,14 +2,24 @@ package com.optikpuan.okuyucu
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
+import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.optikpuan.okuyucu.core.form.FormCode
+import com.optikpuan.okuyucu.core.scan.AskReason
+import com.optikpuan.okuyucu.core.scan.NumberReading
+import com.optikpuan.okuyucu.core.scan.QuestionReading
 import com.optikpuan.okuyucu.data.AppDatabase
 import com.optikpuan.okuyucu.data.ExamDraft
 import com.optikpuan.okuyucu.data.ExamRepository
 import com.optikpuan.okuyucu.data.ExamSaveResult
 import com.optikpuan.okuyucu.data.SchoolRepository
 import com.optikpuan.okuyucu.data.Student
+import com.optikpuan.okuyucu.scan.PhotoRead
+import com.optikpuan.okuyucu.scan.PhotoReader
+import com.optikpuan.okuyucu.ui.scan.TryReadViewModel
+import com.optikpuan.okuyucu.ui.scan.TryState
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -19,6 +29,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -71,6 +82,52 @@ class ExamTest {
         )
         assertEquals(ExamSaveResult.ClassLocked, exams.save(draft.copy(id = id, classId = other)))
         assertEquals(classId, exams.exam(id)!!.classId)
+    }
+
+    @Test
+    fun denemeOkumasi_ogrenciyiEslestirir_veBelirsizkenToplamVermez() = runBlocking {
+        val school = SchoolRepository(db)
+        val exams = ExamRepository(db)
+        school.saveClass(0, "10-A")
+        val classId = school.observeClasses().first().single().id
+        school.saveStudent(Student(classId = classId, number = 214, fullName = "Ayşe"))
+        val studentId = school.observeStudents(classId).first().single().id
+        val examId = saved(exams.save(ExamDraft(0, classId, "Yazılı", 20000, listOf(20, 20))))
+        val key = exams.exam(examId)!!.formKey
+
+        fun outcome(code: FormCode, vararg readings: QuestionReading, number: NumberReading? = null): TryState {
+            val read = PhotoRead.Read(code, readings.map { PhotoRead.Row(it, null) }, number, null)
+            val reader = PhotoReader { _, examKey, max ->
+                assertEquals(key to listOf(20, 20), examKey to max)
+                read
+            }
+            val viewModel = TryReadViewModel(exams, school, examId, reader)
+            viewModel.read(Uri.EMPTY)
+            val deadline = System.currentTimeMillis() + 5_000
+            while (viewModel.state == TryState.Working && System.currentTimeMillis() < deadline) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(5)
+            }
+            return viewModel.state
+        }
+
+        val named = FormCode.Named(key, 1, studentId, 214)
+        val whole = outcome(named, QuestionReading.Value(15), QuestionReading.Value(20)) as TryState.Done
+        assertEquals(Triple("Ayşe", 35, 0), Triple(whole.student?.fullName, whole.total, whole.asked))
+
+        val partial = outcome(named, QuestionReading.Value(15), QuestionReading.Ask(AskReason.DOUBLE))
+            as TryState.Done
+        assertEquals(null to 1, partial.total to partial.asked)
+
+        // Numara artık uyuşmuyorsa form kimseye yazılmaz.
+        val stale = FormCode.Named(key, 1, studentId, 999)
+        assertEquals(null, (outcome(stale, QuestionReading.Value(1)) as TryState.Done).student)
+
+        val blank = FormCode.Blank(key, 1, 4)
+        val found = outcome(blank, QuestionReading.Value(1), number = NumberReading.Value(214)) as TryState.Done
+        assertEquals("Ayşe", found.student?.fullName)
+        val unread = outcome(blank, QuestionReading.Value(1), number = NumberReading.Ask(AskReason.DOUBLE))
+        assertEquals(null, (unread as TryState.Done).student)
     }
 
     /** 1. aşamayı kurmuş telefondaki veritabanı, veri kaybetmeden yükselmeli. */

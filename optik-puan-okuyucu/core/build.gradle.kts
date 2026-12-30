@@ -18,6 +18,16 @@ dependencies {
     implementation(libs.jxl) { exclude(group = "log4j") }
     implementation(libs.zxing.core)
     testImplementation(libs.junit)
+    // OpenCV'nin Java arayüzü iki pakette de aynı: telefonda Android sürümü
+    // (app modülü), testlerde masaüstü sürümü yüklenir.
+    compileOnly(libs.opencv.desktop)
     testImplementation(libs.opencv.desktop)
     testImplementation(libs.zxing.javase)
+}
+
+tasks.test {
+    maxHeapSize = "2g"
+    testLogging { showStandardStreams = true }
+    // Uzun sinama: ./gradlew :core:test -PokumaDeneme=2000
+    providers.gradleProperty("okumaDeneme").orNull?.let { systemProperty("okuma.deneme", it) }
 }

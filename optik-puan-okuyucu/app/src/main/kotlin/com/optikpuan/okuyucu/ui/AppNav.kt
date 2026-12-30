@@ -22,6 +22,7 @@ import androidx.navigation.navArgument
 import com.optikpuan.okuyucu.R
 import com.optikpuan.okuyucu.data.ExamRepository
 import com.optikpuan.okuyucu.data.SchoolRepository
+import com.optikpuan.okuyucu.scan.OpenCvPhotoReader
 import com.optikpuan.okuyucu.ui.classes.ClassListScreen
 import com.optikpuan.okuyucu.ui.classes.ClassListViewModel
 import com.optikpuan.okuyucu.ui.exams.ExamDetailScreen
@@ -32,6 +33,8 @@ import com.optikpuan.okuyucu.ui.exams.ExamListScreen
 import com.optikpuan.okuyucu.ui.exams.ExamListViewModel
 import com.optikpuan.okuyucu.ui.importer.ImportScreen
 import com.optikpuan.okuyucu.ui.importer.ImportViewModel
+import com.optikpuan.okuyucu.ui.scan.TryReadScreen
+import com.optikpuan.okuyucu.ui.scan.TryReadViewModel
 import com.optikpuan.okuyucu.ui.students.ClassDetailScreen
 import com.optikpuan.okuyucu.ui.students.ClassDetailViewModel
 import java.io.File
@@ -118,7 +121,18 @@ fun AppNav(repository: SchoolRepository, exams: ExamRepository) {
                 vm,
                 onBack = dropUnlessResumed { nav.popBackStack() },
                 onEdit = dropUnlessResumed { nav.navigate("edit-exam/$examId") },
+                onTryRead = dropUnlessResumed { nav.navigate("try-read/$examId") },
             )
+        }
+        composable("try-read/{examId}", listOf(examArgument)) { entry ->
+            val examId = entry.arguments!!.getLong("examId")
+            val context = LocalContext.current.applicationContext
+            val vm = viewModel<TryReadViewModel>(
+                factory = viewModelFactory {
+                    initializer { TryReadViewModel(exams, repository, examId, OpenCvPhotoReader(context)) }
+                },
+            )
+            TryReadScreen(vm, onBack = dropUnlessResumed { nav.popBackStack() })
         }
     }
 }

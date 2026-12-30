@@ -22,8 +22,11 @@ android {
         applicationId = "com.optikpuan.okuyucu"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
+        // OpenCV büyük olduğundan yalnızca telefonun işlemci türü pakete girer.
+        ndk { abiFilters += "arm64-v8a" }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -41,6 +44,8 @@ android {
         val own = signingConfigs.findByName("kisisel")
         debug {
             if (own != null) signingConfig = own
+            // Bilgisayardaki emülatör için.
+            ndk { abiFilters += "x86_64" }
         }
         release {
             isMinifyEnabled = false
@@ -70,6 +75,7 @@ room {
 
 dependencies {
     implementation(project(":core"))
+    implementation(libs.opencv.android)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -92,4 +98,8 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
+    // Cihaz veya emülatörde çalışan okuma testi: ./gradlew connectedDebugAndroidTest
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.core)
 }

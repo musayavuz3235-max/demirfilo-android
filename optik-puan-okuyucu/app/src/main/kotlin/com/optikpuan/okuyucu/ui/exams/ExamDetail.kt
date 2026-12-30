@@ -193,6 +193,7 @@ fun ExamDetailScreen(
     viewModel: ExamDetailViewModel,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onTryRead: () -> Unit,
 ) {
     val info by viewModel.info.collectAsStateWithLifecycle()
     var deleting by remember { mutableStateOf(false) }
@@ -228,6 +229,9 @@ fun ExamDetailScreen(
                         ),
                         style = MaterialTheme.typography.titleMedium,
                     )
+                    OutlinedButton(onClick = onTryRead, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.try_read))
+                    }
                     Text(
                         stringResource(R.string.forms_title),
                         style = MaterialTheme.typography.titleSmall,

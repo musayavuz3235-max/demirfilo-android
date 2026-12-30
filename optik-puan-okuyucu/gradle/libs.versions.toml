@@ -12,10 +12,13 @@ coroutines = "1.11.0"
 jxl = "2.6.12"
 zxing = "3.6.0"
 openpnp = "4.9.0-0"
+opencvAndroid = "4.14.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
 roborazzi = "1.84.0"
 androidxTestCore = "1.7.0"
+androidxTestRunner = "1.7.0"
+androidxTestJunit = "1.3.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -37,12 +40,15 @@ jxl = { module = "net.sourceforge.jexcelapi:jxl", version.ref = "jxl" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 zxing-javase = { module = "com.google.zxing:javase", version.ref = "zxing" }
 # Yalnızca bilgisayardaki testler için OpenCV (masaüstü yerel kütüphaneleriyle)
+opencv-android = { module = "org.opencv:opencv", version.ref = "opencvAndroid" }
 opencv-desktop = { module = "org.openpnp:opencv", version.ref = "openpnp" }
 androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
+androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestJunit" }
 androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "androidxTestCore" }
 
 [plugins]

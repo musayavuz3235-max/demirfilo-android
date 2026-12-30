@@ -9,7 +9,7 @@ tamamen çevrimdışı Android uygulaması. INTERNET izni yoktur.
 |---|---|---|
 | 1 | Proje, veri modeli, sınıf ve öğrenci listesi, Excel/CSV içe aktarma | ✅ |
 | 2 | Sınav tanımlama ve PDF form üretme | ✅ |
-| 3 | Okuma motoru ve örnek görüntü testleri | bekliyor |
+| 3 | Okuma motoru ve örnek görüntü testleri | gerçek kâğıtla deneniyor |
 | 4 | Kamerayla seri okutma, kontrol ve düzeltme | bekliyor |
 | 5 | Sonuçlar, .xlsx dışa aktarma ve paylaşma | bekliyor |
 | 6 | Yedekleme, geri yükleme, release APK | bekliyor |
@@ -28,6 +28,22 @@ paylaşılabilir veya telefona kaydedilebilir.
 
 Formun ölçüleri `core/.../form/FormGeometry.kt` içindedir. PDF de okuma motoru da
 aynı ölçüleri kullanır; değiştirirsen `FormCode.VERSION` de artmalıdır.
+
+## Okuma nasıl karar veriyor?
+
+**Sınavlar > sınav > Okumayı dene** ile bir form fotoğrafı okutulur; bu ekran hiçbir
+notu kaydetmez. Temel kural: yanlış okumak, okuyamamaktan kötüdür.
+
+- Fotoğraf reddedilir: dört köşe işareti görünmüyorsa, kâğıt düz değilse, çok
+  uzaksa, karanlık veya bulanıksa, karekod okunmuyorsa ya da sınavın puanları form
+  basıldıktan sonra değiştiyse.
+- Satır sorulur: boşsa, onlar veya birler basamağı eksikse, çift işaret varsa, işaret
+  silik, yarım, çarpılı, daire içinde veya karalanmışsa, puan tam puanı aşıyorsa ya da
+  yuvarlaklar seçilemiyorsa.
+- Tek bir satır bile belirsizse toplam hesaplanmaz.
+
+Motor `core/.../scan` içindedir. Eşikler yapay fotoğraflarla ayarlandı; gerçek kalem
+ve telefonla denendikçe yeniden bakılmalıdır.
 
 ## Android Studio ile açma (Windows)
 
@@ -76,10 +92,16 @@ Komut satırından (Android Studio'nun alt kısmındaki **Terminal**):
 .\gradlew.bat test
 ```
 
-- `core`: Excel/CSV okuma, sütun algılama, form düzeni (köşe işaretleri ve karekod
-  OpenCV ile doğrulanır). Örnek sayfalar `core/build/forms` altına yazılır.
+- `core`: Excel/CSV okuma, sütun algılama, form düzeni ve okuma motoru. Motor,
+  döndürülmüş, eğik, gölgeli, bulanık, gürültülü ve kıvrık yapay fotoğraflarla
+  sınanır; tek bir yanlış okuma testi düşürür. Uzun sınama:
+  `.\gradlew.bat :core:test -PokumaDeneme=600`
 - `app`: veritabanı ilişkileri ve sürüm yükseltme, ekran akışları (cihaz gerekmez). Ekran
   görüntüleri `app/build/screenshots` altına yazılır.
+
+Telefon bağlıyken `.\gradlew.bat connectedDebugAndroidTest` motoru telefonda da
+çalıştırır. Dikkat: bu komut testten sonra uygulamayı **verileriyle birlikte
+kaldırır**; gerçek notların olduğu telefonda çalıştırma.
 
 ## Gizlilik
 

@@ -3,11 +3,12 @@ package com.optikpuan.okuyucu
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -123,6 +124,52 @@ class AppFlowTest {
         shot("06_sinif_silme")
         click("Sil")
         waitFor("Henüz sınıf yok")
+    }
+
+    @Test
+    fun sinavTanimlaVeFormUret() {
+        compose.onNode(hasText("Sınavlar") and hasClickAction()).performClick()
+        waitFor("Henüz sınav yok")
+        compose.onNodeWithContentDescription("Sınav ekle").performClick()
+        waitFor("Sınav eklemeden önce")
+        click("Tamam")
+
+        compose.onNode(hasText("Sınıflar") and hasClickAction()).performClick()
+        addClass("10-A")
+        waitDialogClosed()
+        waitFor("0 öğrenci")
+        click("10-A")
+        addStudentAndClose("214", "Ayşe Şimşek")
+        compose.onNodeWithContentDescription("Geri").performClick()
+        waitFor("1 öğrenci")
+
+        compose.onNode(hasText("Sınavlar") and hasClickAction()).performClick()
+        waitFor("Henüz sınav yok")
+        compose.onNodeWithContentDescription("Sınav ekle").performClick()
+        waitFor("Toplam: 100 puan")
+        field("Sınav adı (ör. 1. Dönem 2. Yazılı)").performTextInput("1. Yazılı")
+        repeat(8) { compose.onNodeWithContentDescription("Soru sayısını azalt").performClick() }
+        waitFor("Toplam: 20 puan")
+        field("Hepsine aynı puan").performTextInput("7,5")
+        click("Uygula")
+        waitFor("Toplam: 15 puan")
+        shot("09_sinav_duzenle")
+
+        // Geçersiz puanla kaydedilemez.
+        compose.onAllNodes(hasSetTextAction() and hasText("7,5"))[1].performTextReplacement("0")
+        compose.onNode(hasText("Kaydet") and hasClickAction()).assertIsNotEnabled()
+        compose.onAllNodes(hasSetTextAction() and hasText("0"))[0].performTextReplacement("10")
+        waitFor("Toplam: 17,5 puan")
+        click("Kaydet")
+
+        waitFor("Boş yedek form")
+        waitFor("2 soru · 17,5 puan")
+        shot("10_sinav_ayrinti")
+        // PDF üretimi burada denenemez (Robolectric PdfDocument'i desteklemiyor).
+
+        compose.onNodeWithContentDescription("Geri").performClick()
+        waitFor("10-A · ")
+        shot("12_sinav_listesi")
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.optikpuan.okuyucu.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -45,7 +46,7 @@ data class Student(
             onDelete = ForeignKey.CASCADE,
         ),
     ],
-    indices = [Index("classId")],
+    indices = [Index("classId"), Index(value = ["formKey"], unique = true)],
 )
 data class Exam(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -53,6 +54,8 @@ data class Exam(
     val name: String,
     /** 1970-01-01'den bu yana gün sayısı. */
     val dateEpochDay: Long,
+    /** Basılı formların karekodunda sınavı tanıtan rastgele sayı; hiç değişmez. */
+    @ColumnInfo(defaultValue = "0") val formKey: Long,
 )
 
 @Entity(

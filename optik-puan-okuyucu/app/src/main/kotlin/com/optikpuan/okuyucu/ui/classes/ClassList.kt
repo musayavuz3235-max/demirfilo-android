@@ -88,12 +88,17 @@ class ClassListViewModel(private val repository: SchoolRepository) : ViewModel()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ClassListScreen(viewModel: ClassListViewModel, onOpen: (Long) -> Unit) {
+fun ClassListScreen(
+    viewModel: ClassListViewModel,
+    onOpen: (Long) -> Unit,
+    bottomBar: @Composable () -> Unit,
+) {
     val classes by viewModel.classes.collectAsStateWithLifecycle()
     var deleting by remember { mutableStateOf<ClassSummary?>(null) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.classes_title)) }) },
+        bottomBar = bottomBar,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { viewModel.edit() },

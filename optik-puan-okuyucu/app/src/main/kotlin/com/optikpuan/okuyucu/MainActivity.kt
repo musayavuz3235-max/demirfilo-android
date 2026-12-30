@@ -11,10 +11,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val repository = (application as OptikApp).repository
+        val app = application as OptikApp
         setContent {
             OptikTheme {
-                AppNav(repository)
+                AppNav(app.repository, app.examRepository)
             }
         }
     }

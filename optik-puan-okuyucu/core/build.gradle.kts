@@ -16,5 +16,8 @@ kotlin {
 
 dependencies {
     implementation(libs.jxl) { exclude(group = "log4j") }
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
+    testImplementation(libs.opencv.desktop)
+    testImplementation(libs.zxing.javase)
 }

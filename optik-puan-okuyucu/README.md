@@ -8,11 +8,26 @@ tamamen çevrimdışı Android uygulaması. INTERNET izni yoktur.
 | # | Aşama | Durum |
 |---|---|---|
 | 1 | Proje, veri modeli, sınıf ve öğrenci listesi, Excel/CSV içe aktarma | ✅ |
-| 2 | Sınav tanımlama ve PDF form üretme | bekliyor |
+| 2 | Sınav tanımlama ve PDF form üretme | test ediliyor |
 | 3 | Okuma motoru ve örnek görüntü testleri | bekliyor |
 | 4 | Kamerayla seri okutma, kontrol ve düzeltme | bekliyor |
 | 5 | Sonuçlar, .xlsx dışa aktarma ve paylaşma | bekliyor |
 | 6 | Yedekleme, geri yükleme, release APK | bekliyor |
+
+## Puan formu
+
+**Sınavlar > sınav > Tüm sınıf için** her öğrenciye adlı, karekodlu bir A4 sayfa
+üretir; **Boş yedek form**da numara yuvarlakla işaretlenir. PDF yazdırılabilir,
+paylaşılabilir veya telefona kaydedilebilir.
+
+- Köşelerdeki dört siyah kare okuma için gereklidir: kesilmesin, üstüne yazılmasın,
+  zımba denk gelmesin.
+- Yalnızca mümkün olan yuvarlaklar basılır (tam puan 5 ise onlar sütunu yoktur).
+  Soru sayısı veya puanlar değişirse formlar yeniden basılmalıdır.
+- Karekod ad taşımaz; yalnızca sınav anahtarı, öğrenci kimliği ve numarası vardır.
+
+Formun ölçüleri `core/.../form/FormGeometry.kt` içindedir. PDF de okuma motoru da
+aynı ölçüleri kullanır; değiştirirsen `FormCode.VERSION` de artmalıdır.
 
 ## Android Studio ile açma (Windows)
 
@@ -61,8 +76,9 @@ Komut satırından (Android Studio'nun alt kısmındaki **Terminal**):
 .\gradlew.bat test
 ```
 
-- `core`: Excel/CSV okuma ve sütun algılama.
-- `app`: veritabanı ilişkileri ve ekran akışları (cihaz gerekmez). Ekran
+- `core`: Excel/CSV okuma, sütun algılama, form düzeni (köşe işaretleri ve karekod
+  OpenCV ile doğrulanır). Örnek sayfalar `core/build/forms` altına yazılır.
+- `app`: veritabanı ilişkileri ve sürüm yükseltme, ekran akışları (cihaz gerekmez). Ekran
   görüntüleri `app/build/screenshots` altına yazılır.
 
 ## Gizlilik
